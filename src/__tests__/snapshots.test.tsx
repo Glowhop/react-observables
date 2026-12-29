@@ -2,9 +2,15 @@ import "./setup";
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { Observable, ObservableList, ObservableMap } from "@glowhop/observables";
-import { Component, type ReactNode, StrictMode, useLayoutEffect } from "react";
+import {
+	Component,
+	type DependencyList,
+	type ReactNode,
+	StrictMode,
+	startTransition,
+	useLayoutEffect,
+} from "react";
 import useEntry from "../useEntry";
-import useLazy from "../useLazy";
 import useValue from "../useValue";
 
 afterEach(cleanup);
@@ -19,10 +25,16 @@ class Boundary extends Component<{ children: ReactNode }, { message?: string }> 
 	}
 }
 
-// Behaviours shared by the hooks reading a whole observable.
+const useTransitionValue = (<T, W = T>(
+	observable: Observable<T>,
+	accessor?: (value: T) => W,
+	deps?: DependencyList,
+) => useValue(observable, accessor, deps, startTransition)) as typeof useValue;
+
+// Behaviours that must hold whether updates are immediate or scheduled.
 for (const [name, useHook] of [
 	["useValue", useValue],
-	["useLazy", useLazy],
+	["useValue with startTransition", useTransitionValue],
 ] as const) {
 	describe(`${name} snapshots`, () => {
 		it("returns selected functions without calling them", () => {

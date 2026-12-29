@@ -1,11 +1,11 @@
 import useChange from "./useChange";
 import useEntry from "./useEntry";
+import type { Schedule } from "./useScheduled";
 import useValue from "./useValue";
-import useLazy from "./useLazy";
 
 export {
 	useChange,
 	useEntry,
-	useValue,
-	useLazy
+	useValue
 };
+export type { Schedule };
