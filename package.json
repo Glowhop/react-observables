@@ -58,7 +58,7 @@
 		"react-dom": "^19.2.0",
 		"semantic-release": "^26.0.3",
 		"tsup": "^8.3.0",
-		"typescript": "^5.7.3"
+		"typescript": "^7.1.2"
 	},
 	"dependencies": {
 		"@glowhop/observables": "^2.0.0"
