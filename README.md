@@ -12,7 +12,7 @@ Lightweight React adapters for the `Observable` primitives provided by `@glowhop
 
 ## Installation
 
-Ensure `@glowhop/observables` and `react` are already installed (peer dependencies).
+React 19 is a peer dependency. `@glowhop/observables` is installed along with this package; also add it to your own dependencies if you import it directly.
 
 ```bash
 npm install @glowhop/react-observables
@@ -101,6 +101,7 @@ useChange(
 - Projects a single entry from an `ObservableList` (by index) or an `ObservableMap` (by key).
 - Optional `accessor` lets you derive a value from the entry, even when it is `undefined`.
 - Automatically resubscribes when `index`/`key` changes.
+- This is the way to follow an entry: `setEntry`, `addEntry` and `removeEntry` mutate the collection in place, so `useValue(list)` receives the same reference and does not re-render. An accessor deriving a new value (`(items) => items.length`) or `list.set([...])` does trigger a re-render.
 
 ```tsx
 const secondTodo = useEntry(todos$, 1);
