@@ -6,7 +6,7 @@ Lightweight React adapters for the `Observable` primitives provided by `@glowhop
 
 - Concise hooks to project `Observable`, `ObservableList`, and `ObservableMap` data into components.
 - Memoizable selection through an `accessor` and an explicit dependency list.
-- Lazy concurrent variant (`useLazy`) that mirrors emissions inside `startTransition`.
+- Optional scheduling of updates, through `startTransition`, a debounce, or any function of yours.
 - Complete TypeScript typings with ESM and CommonJS builds under `dist/`.
 - Zero extra runtime: hooks operate on the `@glowhop/observables` instances you already own.
 
@@ -47,9 +47,9 @@ Hooks never create or manage observable instances; declare them in services, sto
 
 ## Available hooks
 
-### `useValue(observable, accessor?, deps?)`
+### `useValue(observable, accessor?, deps?, schedule?)`
 
-- Returns the current snapshot exposed by the `Observable` and updates synchronously on new emissions.
+- Returns the current snapshot exposed by the `Observable` and updates synchronously on new emissions, unless `schedule` is provided.
 - `accessor` lets you derive a slice of the data (selector).
 - `deps` controls when the accessor is recomputed if it captures other React values.
 
@@ -62,18 +62,37 @@ const displayName = useValue(
 );
 ```
 
-### `useLazy(observable, accessor?, deps?)`
+#### Scheduling updates
 
-- Same signature as `useValue`, but updates are scheduled through `startTransition` so React can prioritize urgent interactions.
-- Handy when projections are expensive or you want to avoid synchronous re-render spikes.
+`schedule` receives a function that applies the update, and decides when to call it.
 
 ```tsx
-const preview = useLazy(
-	searchResults$,
-	(results) => results.slice(0, 5),
-	[],
-);
+// Let React prioritize urgent interactions over this re-render.
+const [isPending, startTransition] = useTransition();
+const preview = useValue(results$, (results) => results.slice(0, 5), [], startTransition);
+
+// Update at most once the emissions settle.
+const debounced = useMemo(() => debounce((update: () => void) => update(), 200), []);
+const total = useValue(cart$, computeTotal, [], debounced);
 ```
+
+- The accessor runs when the update is applied, on the latest value. A debounce therefore skips the intermediate computations, whereas `startTransition` only makes the re-render non-urgent: the accessor still runs immediately.
+- Only emissions are scheduled. Changing `observable` or `deps` returns the new value right away.
+- Do not share a debounce between several `useValue` calls, as they would cancel each other's updates.
+- `schedule` is read when the hook subscribes. If it depends on other React values, add them to `deps`.
+
+#### Migrating from `useLazy`
+
+`useLazy` was removed in 2.0. Pass `startTransition` from `react` instead:
+
+```diff
+- useLazy(results$, accessor, deps);
++ useValue(results$, accessor, deps, startTransition);
+```
+
+#### Upgrading `@glowhop/observables`
+
+Version 2.0 of this package requires `@glowhop/observables` 2. If you also depend on it directly, upgrade it at the same time, otherwise TypeScript rejects your observables. On collections, `map` and `mapAsync` became `iter` and `iterAsync`, and `clear()` was removed: use `set([])`.
 
 ### `useChange(observable, accessor, deps)`
 
