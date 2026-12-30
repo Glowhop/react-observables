@@ -111,6 +111,7 @@ const theme = useEntry(settings$, "theme", (entry) => entry ?? "light");
 - Stabilize observables with `useMemo`, contexts, or singletons to avoid needless resubscriptions.
 - Compose observables in your domain layer, then expose only the streams components require.
 - Lean on TypeScript generics provided by the package for end-to-end type safety.
+- If the accessor of `useValue`, `useLazy` or `useEntry` throws, the error is raised while rendering, not by the code calling `set()`. Add an error boundary if that can happen, otherwise React unmounts the tree.
 
 ## Development scripts
 
