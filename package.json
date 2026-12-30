@@ -55,7 +55,7 @@
 		"@types/react": "^19.0.0",
 		"happy-dom": "^20.0.8",
 		"react-dom": "^19.2.0",
-		"semantic-release": "^25.0.1",
+		"semantic-release": "^26.0.3",
 		"tsup": "^8.3.0",
 		"typescript": "^5.7.3"
 	},
