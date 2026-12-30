@@ -90,6 +90,10 @@ const total = useValue(cart$, computeTotal, [], debounced);
 + useValue(results$, accessor, deps, startTransition);
 ```
 
+#### Upgrading `@glowhop/observables`
+
+Version 2.0 of this package requires `@glowhop/observables` 2. If you also depend on it directly, upgrade it at the same time, otherwise TypeScript rejects your observables. On collections, `map` and `mapAsync` became `iter` and `iterAsync`, and `clear()` was removed: use `set([])`.
+
 ### `useChange(observable, accessor, deps)`
 
 - Executes `accessor` immediately and on every emission.
