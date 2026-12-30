@@ -1,0 +1,35 @@
+version: 2
+
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    # `chore` does not trigger a release: use `fix` or `feat` when merging an
+    # update that has to reach the users of this package.
+    commit-message:
+      prefix: chore
+      include: scope
+    cooldown:
+      default-days: 7
+      # Our own packages do not need the waiting period.
+      exclude:
+        - "@glowhop/*"
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
