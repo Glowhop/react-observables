@@ -1,7 +1,8 @@
 import "./setup";
 import { describe, expect, it } from "bun:test";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { Observable } from "@glowhop/observables";
+import { createElement, useLayoutEffect, useRef } from "react";
 import useChange from "../useChange";
 
 describe("useChange", () => {
@@ -57,5 +58,32 @@ describe("useChange", () => {
 		await waitFor(() => {
 			expect(records[records.length - 1]).toEqual({ dep: 2, value: 3 });
 		});
+	});
+
+	it("writes to the DOM before the browser paints", () => {
+		const title = new Observable("first");
+		const beforePaint: Array<string | null> = [];
+
+		const Title = ({ source, dep }: { source: Observable<string>; dep: number }) => {
+			const ref = useRef<HTMLHeadingElement>(null);
+			useChange(
+				source,
+				(value) => {
+					if (ref.current) ref.current.textContent = `${value} ${dep}`;
+				},
+				[dep],
+			);
+			// Layout effects run before the paint, in order: this one sees what will be painted.
+			useLayoutEffect(() => {
+				beforePaint.push(ref.current?.textContent ?? null);
+			});
+			return createElement("h1", { ref });
+		};
+
+		const { rerender } = render(createElement(Title, { source: title, dep: 1 }));
+		rerender(createElement(Title, { source: title, dep: 2 }));
+		rerender(createElement(Title, { source: new Observable("second"), dep: 2 }));
+
+		expect(beforePaint).toEqual(["first 1", "first 2", "second 2"]);
 	});
 });
