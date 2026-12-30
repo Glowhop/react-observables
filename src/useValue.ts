@@ -1,5 +1,7 @@
-import { ObservableMap, type Observable } from "@glowhop/observables";
-import { useEffect, useState } from "react";
+import type { Observable } from "@glowhop/observables";
+import { useMemo, useSyncExternalStore } from "react";
+import { createProjection } from "./projection";
+import { type Schedule, useScheduled } from "./useScheduled";
 
 interface UseValue {
 	<T>(observable: Observable<T>): T;
@@ -7,37 +9,42 @@ interface UseValue {
 		observable: Observable<T>,
 		accessor?: (value: T) => W,
 		deps?: React.DependencyList,
+		schedule?: Schedule,
 	): W;
 }
+
+const subscribeToNothing = () => () => {};
+const readNothing = () => undefined;
 
 const useValue: UseValue = <T, W = T>(
 	observable: Observable<T>,
 	accessor?: (value: T) => W,
 	deps?: React.DependencyList,
+	schedule?: Schedule,
 ) => {
-	// Accessors let callers derive a slice without forcing consumers to handle optional chaining everywhere.
-	const project = (newValue: T) => {
-		return accessor ? accessor(newValue) : (newValue as unknown as W);
-	};
-
-	const [value, setValue] = useState(() => project(observable.get()));
+	const isScheduled = schedule !== undefined;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: accessor stability is delegated to deps
-	useEffect(() => {
-		const handleValue = (next: T) => {
-			setValue(project(next));
-		};
+	const projection = useMemo(
+		() =>
+			createProjection<T, W>(
+				() => observable.get(),
+				(listener) => observable.subscribe(listener),
+				accessor,
+			),
+		[observable, isScheduled, ...(deps ?? [])],
+	);
 
-		// Replay the latest snapshot so the hook responds immediately even if no emission happens.
-		handleValue(observable.get());
-		const unsubscribe = observable.subscribe(handleValue);
+	// Both hooks always run, as hooks cannot be conditional, but only one listens.
+	const getSnapshot = isScheduled ? readNothing : projection.getSnapshot;
+	const live = useSyncExternalStore(
+		isScheduled ? subscribeToNothing : projection.subscribe,
+		getSnapshot,
+		getSnapshot,
+	);
+	const scheduled = useScheduled(projection, schedule);
 
-		return () => {
-			unsubscribe();
-		};
-	}, [observable, ...(deps ?? [])]);
-
-	return value;
+	return (isScheduled ? scheduled : live) as W;
 };
 
 export default useValue;

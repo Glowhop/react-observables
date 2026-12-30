@@ -70,4 +70,13 @@ describe("useEntry", () => {
 			expect(result.current).toBe(0);
 		});
 	});
+
+	it("receives an entry added after the first render", () => {
+		const list = new ObservableList(["a"]);
+		const { result } = renderHook(() => useEntry(list, 1));
+
+		expect(result.current).toBeUndefined();
+		act(() => list.addEntry("b"));
+		expect(result.current).toBe("b");
+	});
 });

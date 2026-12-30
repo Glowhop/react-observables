@@ -1,5 +1,6 @@
 import type { ObservableList, ObservableMap } from "@glowhop/observables";
-import { type DependencyList, useEffect, useState } from "react";
+import { type DependencyList, useMemo, useSyncExternalStore } from "react";
+import { createProjection } from "./projection";
 
 const OBSERVABLE_MAP_TAG = "[object ObservableMap]";
 
@@ -33,49 +34,32 @@ const useEntry: UseEntry = <T, K extends string | number | bigint = number, W = 
 	accessor?: (value: T | undefined) => W,
 	deps?: DependencyList,
 ) => {
-	// Normalise the projected value so list and map branches share the same update logic.
-	const project = (entry: T | undefined): W => {
-		return accessor ? accessor(entry) : (entry as unknown as W);
-	};
-
-	const readSnapshot = () => {
-		if (isObservableMap(observable)) {
-			return project(observable.getEntry(index as K));
-		}
-		return project(observable.getEntry(index as number));
-	};
-
-	const [value, setValue] = useState<W>(readSnapshot);
-
-	// Subscribe to either the indexed list entry or the keyed map entry and mirror updates into local state.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: accessor participation is managed via deps
-	useEffect(() => {
-		const handleEntry = (entry: T | undefined) => {
-			setValue(project(entry));
-		};
-
+	// biome-ignore lint/correctness/useExhaustiveDependencies: accessor stability is delegated to deps
+	const projection = useMemo(() => {
 		if (isObservableMap(observable)) {
 			const key = index as K;
 
-			handleEntry(observable.getEntry(key));
-			const unsubscribe = observable.subscribeEntry(key, handleEntry);
-
-			return () => {
-				unsubscribe();
-			};
+			return createProjection<T | undefined, W>(
+				() => observable.getEntry(key),
+				(listener) => observable.subscribeEntry(key, listener),
+				accessor,
+			);
 		}
 
 		const idx = index as number;
 
-		handleEntry(observable.getEntry(idx));
-		const unsubscribe = observable.subscribeEntry(idx, handleEntry);
-
-		return () => {
-			unsubscribe();
-		};
+		return createProjection<T | undefined, W>(
+			() => observable.getEntry(idx),
+			(listener) => observable.subscribeEntry(idx, listener),
+			accessor,
+		);
 	}, [observable, index, ...(deps ?? [])]);
 
-	return value;
+	return useSyncExternalStore(
+		projection.subscribe,
+		projection.getSnapshot,
+		projection.getSnapshot,
+	);
 };
 
 export default useEntry;
