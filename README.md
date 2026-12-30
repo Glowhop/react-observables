@@ -78,6 +78,7 @@ const preview = useLazy(
 ### `useChange(observable, accessor, deps)`
 
 - Executes `accessor` immediately and on every emission.
+- The first call happens in a layout effect, before the browser paints: DOM writes do not flash, but keep `accessor` fast. Anything it needs must be ready by then, so initialize it in a `useLayoutEffect` declared before `useChange` rather than in a `useEffect`.
 - Perfect for mirroring observable state into refs, services, or other non-React integrations.
 
 ```tsx

@@ -1,5 +1,5 @@
 import type { Observable } from "@glowhop/observables";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 export default function useChange<T, W>(
 	observable: Observable<T>,
@@ -14,8 +14,9 @@ export default function useChange<T, W>(
 		accessor(value);
 	};
 
+	// A layout effect, so that what the accessor writes to the DOM is there before the browser paints.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: we want to control deps manually
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const sub = () => {
 			onEffect(observable.get());
 		};
