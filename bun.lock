@@ -96,7 +96,7 @@
 
     "@fastify/busboy": ["@fastify/busboy@2.1.1", "", {}, "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA=="],
 
-    "@glowhop/observables": ["@glowhop/observables@2.0.0", "", {}, "sha512-tCbwfZt+MCUfmTZsow1NiiPxPniw7Ey38mabbCeLh4M7hUqwRCuheCQdwcsS6E3dRlxxRWv4B4ar9L/XSGXwCg=="],
+    "@glowhop/observables": ["@glowhop/observables@2.0.1", "", {}, "sha512-qG2qvthHDA4as38/3rWhhNNMm6JhVDdiYUSkob6wsSW92iz0rT9ni6IPwhEBaP1R+b2zzEJNCf87yrRU0fnWMg=="],
 
     "@isaacs/cliui": ["@isaacs/cliui@8.0.2", "", { "dependencies": { "string-width": "^5.1.2", "string-width-cjs": "npm:string-width@^4.2.0", "strip-ansi": "^7.0.1", "strip-ansi-cjs": "npm:strip-ansi@^6.0.1", "wrap-ansi": "^8.1.0", "wrap-ansi-cjs": "npm:wrap-ansi@^7.0.0" } }, "sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA=="],
 
