@@ -1,10 +1,10 @@
 // src/useChange.ts
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 function useChange(observable, accessor, deps) {
   const onEffect = (value) => {
     accessor(value);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sub = () => {
       onEffect(observable.get());
     };
@@ -17,92 +17,134 @@ function useChange(observable, accessor, deps) {
 }
 
 // src/useEntry.ts
-import { useEffect as useEffect2, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+
+// src/projection.ts
+function createProjection(read, subscribe, accessor) {
+  let cache;
+  return {
+    getSnapshot: () => {
+      const source = read();
+      if (!cache || !Object.is(cache.source, source)) {
+        cache = {
+          source,
+          value: accessor ? accessor(source) : source
+        };
+      }
+      return cache.value;
+    },
+    subscribe: (onChange) => {
+      const unsubscribe = subscribe(() => {
+        cache = void 0;
+        onChange();
+      });
+      cache = void 0;
+      return unsubscribe;
+    }
+  };
+}
+
+// src/useEntry.ts
 var OBSERVABLE_MAP_TAG = "[object ObservableMap]";
 function isObservableMap(observable) {
   return Object.prototype.toString.call(observable) === OBSERVABLE_MAP_TAG;
 }
 var useEntry = (observable, index, accessor, deps) => {
-  const project = (entry) => {
-    return accessor ? accessor(entry) : entry;
-  };
-  const readSnapshot = () => {
-    if (isObservableMap(observable)) {
-      return project(observable.getEntry(index));
-    }
-    return project(observable.getEntry(index));
-  };
-  const [value, setValue] = useState(readSnapshot);
-  useEffect2(() => {
-    const handleEntry = (entry) => {
-      setValue(project(entry));
-    };
+  const projection = useMemo(() => {
     if (isObservableMap(observable)) {
       const key = index;
-      handleEntry(observable.getEntry(key));
-      const unsubscribe2 = observable.subscribeEntry(key, handleEntry);
-      return () => {
-        unsubscribe2();
-      };
+      return createProjection(
+        () => observable.getEntry(key),
+        (listener) => observable.subscribeEntry(key, listener),
+        accessor
+      );
     }
     const idx = index;
-    handleEntry(observable.getEntry(idx));
-    const unsubscribe = observable.subscribeEntry(idx, handleEntry);
-    return () => {
-      unsubscribe();
-    };
+    return createProjection(
+      () => observable.getEntry(idx),
+      (listener) => observable.subscribeEntry(idx, listener),
+      accessor
+    );
   }, [observable, index, ...deps ?? []]);
-  return value;
+  return useSyncExternalStore(
+    projection.subscribe,
+    projection.getSnapshot,
+    projection.getSnapshot
+  );
 };
 var useEntry_default = useEntry;
 
 // src/useValue.ts
-import { useEffect as useEffect3, useState as useState2 } from "react";
-var useValue = (observable, accessor, deps) => {
-  const project = (newValue) => {
-    return accessor ? accessor(newValue) : newValue;
-  };
-  const [value, setValue] = useState2(() => project(observable.get()));
-  useEffect3(() => {
-    const handleValue = (next) => {
-      setValue(project(next));
-    };
-    handleValue(observable.get());
-    const unsubscribe = observable.subscribe(handleValue);
-    return () => {
-      unsubscribe();
-    };
-  }, [observable, ...deps ?? []]);
-  return value;
-};
-var useValue_default = useValue;
+import { useMemo as useMemo3, useSyncExternalStore as useSyncExternalStore2 } from "react";
 
-// src/useLazy.ts
-import { startTransition, useEffect as useEffect4, useState as useState3 } from "react";
-var useLazy = (observable, accessor, deps) => {
-  const project = (newValue) => {
-    return accessor ? accessor(newValue) : newValue;
-  };
-  const [value, setValue] = useState3(() => project(observable.get()));
-  useEffect4(() => {
-    const handleValue = (next) => {
-      startTransition(() => {
-        setValue(project(next));
+// src/useScheduled.ts
+import { startTransition, useEffect, useMemo as useMemo2, useState } from "react";
+function readResult(projection) {
+  try {
+    return { value: projection.getSnapshot() };
+  } catch (error) {
+    return { error };
+  }
+}
+function isSameResult(a, b) {
+  return "value" in a && "value" in b && Object.is(a.value, b.value);
+}
+function useScheduled(projection, schedule) {
+  const initial = useMemo2(
+    () => ({ value: schedule ? projection.getSnapshot() : void 0 }),
+    [projection]
+  );
+  const [state, setState] = useState({ projection, result: initial });
+  useEffect(() => {
+    if (!schedule) return;
+    let active = true;
+    const update = () => {
+      if (!active) return;
+      const result2 = readResult(projection);
+      setState((prev) => {
+        const current = prev.projection === projection ? prev.result : initial;
+        return isSameResult(current, result2) ? prev : { projection, result: result2 };
       });
     };
-    handleValue(observable.get());
-    const unsubscribe = observable.subscribe(handleValue);
+    const unsubscribe = projection.subscribe(() => schedule(update));
+    startTransition(update);
     return () => {
+      active = false;
       unsubscribe();
     };
-  }, [observable, ...deps ?? []]);
-  return value;
+  }, [projection, initial]);
+  const result = state.projection === projection ? state.result : initial;
+  if ("error" in result) throw result.error;
+  return result.value;
+}
+
+// src/useValue.ts
+var subscribeToNothing = () => () => {
 };
-var useLazy_default = useLazy;
+var readNothing = () => void 0;
+var useValue = (observable, accessor, deps, schedule) => {
+  const isScheduled = schedule !== void 0;
+  const projection = useMemo3(
+    () => createProjection(
+      () => observable.get(),
+      (listener) => observable.subscribe(listener),
+      accessor
+    ),
+    [observable, isScheduled, ...deps ?? []]
+  );
+  const getSnapshot = isScheduled ? readNothing : projection.getSnapshot;
+  const live = useSyncExternalStore2(
+    isScheduled ? subscribeToNothing : projection.subscribe,
+    getSnapshot,
+    getSnapshot
+  );
+  const scheduled = useScheduled(projection, schedule);
+  return isScheduled ? scheduled : live;
+};
+var useValue_default = useValue;
 export {
   useChange,
   useEntry_default as useEntry,
-  useLazy_default as useLazy,
   useValue_default as useValue
 };
 //# sourceMappingURL=index.js.map

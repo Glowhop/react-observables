@@ -11,16 +11,13 @@ interface UseEntry {
 }
 declare const useEntry: UseEntry;
 
+/** Decides when, and with which priority, a state update is applied. */
+type Schedule = (update: () => void) => void;
+
 interface UseValue {
     <T>(observable: Observable<T>): T;
-    <T, W = T>(observable: Observable<T>, accessor?: (value: T) => W, deps?: React.DependencyList): W;
+    <T, W = T>(observable: Observable<T>, accessor?: (value: T) => W, deps?: React.DependencyList, schedule?: Schedule): W;
 }
 declare const useValue: UseValue;
 
-interface UseLazy {
-    <T>(observable: Observable<T>): T;
-    <T, W = T>(observable: Observable<T>, accessor?: (value: T) => W, deps?: React.DependencyList): W;
-}
-declare const useLazy: UseLazy;
-
-export { useChange, useEntry, useLazy, useValue };
+export { type Schedule, useChange, useEntry, useValue };
